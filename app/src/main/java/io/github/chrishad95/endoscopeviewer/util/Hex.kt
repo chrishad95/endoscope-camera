@@ -1,4 +1,4 @@
-package com.endoscopeviewer.app.util
+package io.github.chrishad95.endoscopeviewer.util
 
 /** Small helpers for showing and parsing USB bytes. */
 object Hex {

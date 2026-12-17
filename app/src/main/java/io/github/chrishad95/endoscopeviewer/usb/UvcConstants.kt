@@ -1,4 +1,4 @@
-package com.endoscopeviewer.app.usb
+package io.github.chrishad95.endoscopeviewer.usb
 
 /** Values from the USB Video Class 1.1 / 1.5 specifications that the debug tools need. */
 object Uvc {

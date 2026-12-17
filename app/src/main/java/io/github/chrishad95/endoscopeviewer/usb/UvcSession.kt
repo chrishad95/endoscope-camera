@@ -1,10 +1,10 @@
-package com.endoscopeviewer.app.usb
+package io.github.chrishad95.endoscopeviewer.usb
 
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbInterface
-import com.endoscopeviewer.app.util.AppLog
-import com.endoscopeviewer.app.util.Hex
+import io.github.chrishad95.endoscopeviewer.util.AppLog
+import io.github.chrishad95.endoscopeviewer.util.Hex
 
 /** Result of probing one control. Values are raw little-endian bytes as returned by the camera. */
 @Suppress("ArrayInDataClass")

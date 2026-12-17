@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="@string/pref_category_light">
+        <!-- FR-3: the tested camera's LED is hardware-only, so explain instead of showing a control. -->
+        <Preference
+            app:key="led_info"
+            app:selectable="false"
+            app:summary="@string/pref_led_summary"
+            app:title="@string/pref_led_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/pref_category_developer">
+        <Preference
+            app:key="usb_debug"
+            app:summary="@string/pref_usb_debug_summary"
+            app:title="@string/pref_usb_debug_title" />
+    </PreferenceCategory>
+</PreferenceScreen>

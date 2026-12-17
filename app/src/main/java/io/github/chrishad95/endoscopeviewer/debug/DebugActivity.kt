@@ -1,4 +1,4 @@
-package com.endoscopeviewer.app
+package io.github.chrishad95.endoscopeviewer.debug
 
 import android.Manifest
 import android.content.ClipData
@@ -6,8 +6,6 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.hardware.usb.UsbDevice
-import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -22,26 +20,25 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.endoscopeviewer.app.debug.DebugUiState
-import com.endoscopeviewer.app.debug.DebugViewModel
-import com.endoscopeviewer.app.usb.ControlState
-import com.endoscopeviewer.app.usb.Uvc
-import com.endoscopeviewer.app.util.AppLog
-import com.endoscopeviewer.app.util.Hex
+import io.github.chrishad95.endoscopeviewer.R
+import io.github.chrishad95.endoscopeviewer.usb.ControlState
+import io.github.chrishad95.endoscopeviewer.usb.Uvc
+import io.github.chrishad95.endoscopeviewer.util.AppLog
+import io.github.chrishad95.endoscopeviewer.util.Hex
 import kotlinx.coroutines.launch
 
 /**
- * Milestone 0: a debug screen for discovering how the endoscope works, in particular its LED.
- * In Milestone 1 this becomes a secondary screen behind the live preview.
+ * USB / UVC debug tools (built in Milestone 0): descriptors, controls, raw transfers and a
+ * shareable report. Opened from Settings. The preview screen releases the camera when it goes to
+ * the background, so this screen can then connect to it.
  */
-class MainActivity : AppCompatActivity() {
+class DebugActivity : AppCompatActivity() {
 
     private val vm: DebugViewModel by viewModels()
 
@@ -63,7 +60,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
+        setContentView(R.layout.activity_debug)
 
         // Keep content clear of the status bar, navigation bar and display cutouts.
         val content = findViewById<View>(R.id.content)
@@ -105,13 +102,6 @@ class MainActivity : AppCompatActivity() {
                 launch { vm.log.collect { lines -> logText.text = lines.takeLast(300).joinToString("\n") } }
             }
         }
-
-        if (savedInstanceState == null) handleUsbIntent(intent)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleUsbIntent(intent)
     }
 
     override fun onStart() {
@@ -123,12 +113,6 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         // Rotation also passes through onStop; keep the connection in that case.
         if (!isChangingConfigurations) vm.onBackground()
-    }
-
-    /** The app was launched (or re-targeted) because a matching USB device was plugged in. */
-    private fun handleUsbIntent(intent: Intent?) {
-        if (intent?.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
-        IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)?.let(vm::onDeviceAttached)
     }
 
     private fun connectWithPermission() {

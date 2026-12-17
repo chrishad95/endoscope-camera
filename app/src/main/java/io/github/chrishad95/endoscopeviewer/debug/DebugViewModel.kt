@@ -1,4 +1,4 @@
-package com.endoscopeviewer.app.debug
+package io.github.chrishad95.endoscopeviewer.debug
 
 import android.app.Application
 import android.app.PendingIntent
@@ -13,12 +13,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.endoscopeviewer.app.usb.ControlState
-import com.endoscopeviewer.app.usb.Uvc
-import com.endoscopeviewer.app.usb.UvcDescriptorParser
-import com.endoscopeviewer.app.usb.UvcSession
-import com.endoscopeviewer.app.util.AppLog
-import com.endoscopeviewer.app.util.Hex
+import io.github.chrishad95.endoscopeviewer.usb.ControlState
+import io.github.chrishad95.endoscopeviewer.usb.Uvc
+import io.github.chrishad95.endoscopeviewer.usb.UvcDescriptorParser
+import io.github.chrishad95.endoscopeviewer.usb.UvcSession
+import io.github.chrishad95.endoscopeviewer.util.AppLog
+import io.github.chrishad95.endoscopeviewer.util.Hex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -124,8 +124,17 @@ class DebugViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Reconnects silently when returning to the foreground, if permission is already held. */
+    /** True when we disconnected only because the screen went to the background. */
+    private var reconnectOnForeground = false
+
+    /**
+     * Reconnects silently when returning to the foreground, but only if this screen was connected
+     * before. It must not grab the camera on first open: the preview screen may still be
+     * releasing it.
+     */
     fun onForeground() {
+        if (!reconnectOnForeground) return
+        reconnectOnForeground = false
         val device = findCamera() ?: return
         if (session == null && usbManager.hasPermission(device)) {
             AppLog.d("Back in foreground, reconnecting")
@@ -135,7 +144,10 @@ class DebugViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Spec: release the camera when the app goes to the background. */
     fun onBackground() {
-        if (session != null) closeSession("Disconnected while in background.")
+        if (session != null) {
+            reconnectOnForeground = true
+            closeSession("Disconnected while in background.")
+        }
     }
 
     fun disconnect() = closeSession("Disconnected.")
@@ -264,7 +276,7 @@ class DebugViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        private const val ACTION_USB_PERMISSION = "com.endoscopeviewer.app.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "io.github.chrishad95.endoscopeviewer.USB_PERMISSION"
 
         fun controlSummary(c: ControlState) = buildString {
             append("${c.unitKind.label} ${c.unitId} sel ${Hex.byte(c.selector)} ${c.name}")

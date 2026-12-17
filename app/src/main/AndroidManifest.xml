@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The app is useless without USB host (OTG) support, so require it. -->
     <uses-feature
@@ -14,8 +15,15 @@
         android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- Deliberately NO internet permission, and no storage permission
-         (MediaStore is used from Milestone 2 onward). -->
+    <!-- The UVCAndroid library's manifest asks for these. The spec allows only CAMERA (no
+         storage permission: MediaStore is used for saving; no audio), so strip them. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+
+    <!-- Deliberately NO internet permission. -->
 
     <application
         android:allowBackup="false"
@@ -24,12 +32,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EndoscopeViewer">
 
-        <!-- singleTop: when the camera is plugged in while the app is open, the attach intent is
-             delivered to onNewIntent() instead of stacking a second copy of the activity. -->
+        <!-- Live preview.
+             singleTask: plugging the camera in while Settings or the debug tools are open brings
+             the existing preview back to the front instead of starting a second copy.
+             configChanges: rotating or resizing only re-lays out the preview; the activity is not
+             recreated, so the camera is not closed and reopened. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -39,9 +51,21 @@
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
+            <!-- Not named device_filter.xml: the UVC library reads its own resource with that
+                 name, and an app resource of the same name would replace it. -->
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/device_filter" />
+                android:resource="@xml/usb_device_filter" />
         </activity>
+
+        <activity
+            android:name=".settings.SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".debug.DebugActivity"
+            android:exported="false"
+            android:parentActivityName=".settings.SettingsActivity" />
     </application>
 </manifest>

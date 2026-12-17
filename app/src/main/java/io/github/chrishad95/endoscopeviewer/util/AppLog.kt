@@ -1,4 +1,4 @@
-package com.endoscopeviewer.app.util
+package io.github.chrishad95.endoscopeviewer.util
 
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow

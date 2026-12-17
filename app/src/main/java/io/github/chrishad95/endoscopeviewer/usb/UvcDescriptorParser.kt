@@ -1,6 +1,6 @@
-package com.endoscopeviewer.app.usb
+package io.github.chrishad95.endoscopeviewer.usb
 
-import com.endoscopeviewer.app.util.Hex
+import io.github.chrishad95.endoscopeviewer.util.Hex
 
 enum class UnitKind(val label: String) {
     CAMERA_TERMINAL("Camera Terminal"),

@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.endoscopeviewer.app"
+    namespace = "io.github.chrishad95.endoscopeviewer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.endoscopeviewer.app"
+        applicationId = "io.github.chrishad95.endoscopeviewer"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.0.1-m0"
+        versionName = "0.1.0-m1"
     }
 
     buildTypes {
@@ -41,6 +41,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    // Milestone 0 uses only the platform USB host API (android.hardware.usb).
-    // The UVC video library is added in Milestone 1, behind CameraManager.
+    implementation("androidx.preference:preference-ktx:1.2.1")
+
+    // UVC camera library (Apache-2.0). Only camera/UvcCameraManager.kt may use it directly.
+    implementation("com.herohan:UVCAndroid:1.0.13")
 }
