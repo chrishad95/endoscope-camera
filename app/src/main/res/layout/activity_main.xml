@@ -7,11 +7,12 @@
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <io.github.chrishad95.endoscopeviewer.ui.AspectRatioSurfaceView
+    <!-- Tap the picture to show or hide the controls. -->
+    <io.github.chrishad95.endoscopeviewer.ui.PreviewView
         android:id="@+id/preview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_gravity="center" />
+        android:contentDescription="@string/preview_description" />
 
     <!-- White flash shown briefly when a photo is taken. -->
     <View
@@ -104,14 +105,35 @@
             android:textColor="@android:color/white" />
     </LinearLayout>
 
+    <!-- Quick picture fixes, top left; shown only while previewing. -->
+    <LinearLayout
+        android:id="@+id/orientationBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="@dimen/overlay_margin"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/rotateButton"
+            style="@style/OverlayButton"
+            android:contentDescription="@string/action_rotate"
+            android:src="@drawable/ic_rotate_right" />
+
+        <ImageButton
+            android:id="@+id/mirrorButton"
+            style="@style/OverlayButton"
+            android:layout_marginStart="@dimen/overlay_margin"
+            android:contentDescription="@string/action_mirror"
+            android:src="@drawable/ic_flip" />
+    </LinearLayout>
+
     <ImageButton
         android:id="@+id/settingsButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        style="@style/OverlayButton"
         android:layout_gravity="top|end"
-        android:layout_margin="8dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_margin="@dimen/overlay_margin"
         android:contentDescription="@string/settings_title"
-        android:src="@drawable/ic_settings"
-        app:tint="@android:color/white" />
+        android:src="@drawable/ic_settings" />
 </FrameLayout>

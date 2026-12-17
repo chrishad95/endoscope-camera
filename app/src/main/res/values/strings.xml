@@ -20,6 +20,9 @@
 
     <!-- Photos -->
     <string name="action_take_photo">Take photo</string>
+    <string name="action_rotate">Rotate picture 90°</string>
+    <string name="action_mirror">Mirror picture</string>
+    <string name="preview_description">Camera picture. Tap to show or hide the controls.</string>
     <string name="action_open_last_photo">Open last photo</string>
     <string name="photo_save_failed">Couldn\'t save the photo: %1$s</string>
     <string name="no_gallery_app">No app found to open the photo.</string>
@@ -28,10 +31,27 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="navigate_up">Back</string>
+    <string name="pref_category_picture">Picture</string>
+    <string name="pref_resolution_title">Resolution and frame rate</string>
+    <string name="pref_resolution_auto">Highest (automatic)</string>
+    <string name="pref_resolution_auto_current">Highest (automatic): %1$s</string>
+    <string name="pref_resolution_no_camera">Connect the camera once to see its resolutions</string>
+    <string name="pref_resolution_entry">%1$d × %2$d, %3$d fps (%4$s)</string>
+    <string name="pref_rotation_title">Rotation</string>
+    <string name="pref_mirror_title">Mirror</string>
+    <string name="pref_mirror_summary">Flip the picture left to right</string>
+    <string name="pref_flip_title">Upside down</string>
+    <string name="pref_flip_summary">Flip the picture top to bottom</string>
     <string name="pref_category_photos">Photos</string>
+    <string name="pref_jpeg_quality_title">JPG quality</string>
     <string name="pref_shutter_sound_title">Shutter sound</string>
     <string name="pref_shutter_sound_summary">Play a camera click when taking a photo</string>
     <string name="pref_shutter_sound_required">Always on: required in your region</string>
+    <string name="pref_category_display">Screen</string>
+    <string name="pref_keep_screen_on_title">Keep screen on</string>
+    <string name="pref_keep_screen_on_summary">While the camera picture is showing</string>
+    <string name="pref_auto_hide_title">Auto-hide controls</string>
+    <string name="pref_auto_hide_summary">Hide the buttons after a few seconds. Tap the picture to show them.</string>
     <string name="pref_category_light">Light</string>
     <string name="pref_led_title">Endoscope light</string>
     <string name="pref_led_summary">Use the switch and dial on the endoscope cable. This camera\'s light can\'t be controlled from the app.</string>

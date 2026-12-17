@@ -23,6 +23,15 @@
         <item name="android:maxLines">1</item>
     </style>
 
+    <!-- Round, see-through dark button over the preview, readable on bright pictures. -->
+    <style name="OverlayButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/overlay_button_background</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">@android:color/white</item>
+    </style>
+
     <!-- Rounded corners for the last-photo thumbnail. -->
     <style name="ThumbnailShape">
         <item name="cornerFamily">rounded</item>

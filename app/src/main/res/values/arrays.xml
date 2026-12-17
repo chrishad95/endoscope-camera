@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="rotation_entries">
+        <item>None</item>
+        <item>90° clockwise</item>
+        <item>180°</item>
+        <item>90° counter-clockwise</item>
+    </string-array>
+    <string-array name="rotation_values" translatable="false">
+        <item>0</item>
+        <item>90</item>
+        <item>180</item>
+        <item>270</item>
+    </string-array>
+
+    <string-array name="jpeg_quality_entries">
+        <item>Maximum (100)</item>
+        <item>High (95)</item>
+        <item>Medium (90)</item>
+        <item>Smaller files (80)</item>
+    </string-array>
+    <string-array name="jpeg_quality_values" translatable="false">
+        <item>100</item>
+        <item>95</item>
+        <item>90</item>
+        <item>80</item>
+    </string-array>
+</resources>

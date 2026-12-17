@@ -55,10 +55,10 @@ cd <your-repo-folder>
 ## Roadmap
 
 - [x] **Milestone 0:** discovery: USB attach handling, list UVC controls and descriptors, find the LED command (result: LED is hardware-only)
-- [ ] **Milestone 1:** live preview with permissions and hot-unplug handling
-- [ ] **Milestone 2:** JPG capture saved via MediaStore, with thumbnail
+- [x] **Milestone 1:** live preview with permissions and hot-unplug handling
+- [x] **Milestone 2:** JPG capture saved via MediaStore, with thumbnail
 - [ ] ~~**Milestone 3:** LED control~~ (not needed: the LED is controlled on the cable)
-- [ ] **Milestone 4:** settings and polish
+- [x] **Milestone 4:** settings and polish
 - [ ] **Milestone 5:** MP4 video recording (stretch)
 
 ## Troubleshooting
