@@ -54,7 +54,34 @@
             android:layout_gravity="center"
             android:background="@drawable/shutter_button"
             android:contentDescription="@string/action_take_photo" />
+
+        <!-- Activated (red square) while recording. -->
+        <ImageButton
+            android:id="@+id/recordButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/record_button"
+            android:contentDescription="@string/action_record_start" />
     </FrameLayout>
+
+    <!-- Recording indicator with elapsed time; stays visible when the controls auto-hide. -->
+    <TextView
+        android:id="@+id/recordingIndicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="@dimen/overlay_margin"
+        android:background="@drawable/recording_indicator_background"
+        android:drawablePadding="8dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="@android:color/white"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/recording_dot" />
 
     <!-- Covers the preview whenever there is no live picture. -->
     <LinearLayout

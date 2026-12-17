@@ -55,6 +55,16 @@ interface CameraManager {
      * or when the capture fails.
      */
     suspend fun capturePhoto(): ByteArray
+
+    /**
+     * Also draw every frame into [surface] (used by the video recorder). Only works while
+     * previewing; throws [CaptureException] otherwise. The camera forgets the surface when it
+     * closes.
+     */
+    fun addRecordingSurface(surface: Surface)
+
+    /** Stop drawing into a surface given to [addRecordingSurface]. */
+    fun removeRecordingSurface(surface: Surface)
 }
 
 /** One resolution / frame rate / encoding the camera can stream. */

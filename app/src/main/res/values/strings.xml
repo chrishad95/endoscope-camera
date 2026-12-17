@@ -20,6 +20,11 @@
 
     <!-- Photos -->
     <string name="action_take_photo">Take photo</string>
+    <string name="action_record_start">Start recording</string>
+    <string name="action_record_stop">Stop recording</string>
+    <string name="video_start_failed">Couldn\'t start recording: %1$s</string>
+    <string name="video_save_failed">Couldn\'t save the video: %1$s</string>
+    <string name="action_open_last_video">Open last video</string>
     <string name="action_rotate">Rotate picture 90°</string>
     <string name="action_mirror">Mirror picture</string>
     <string name="preview_description">Camera picture. Tap to show or hide the controls.</string>
@@ -44,8 +49,8 @@
     <string name="pref_flip_summary">Flip the picture top to bottom</string>
     <string name="pref_category_photos">Photos</string>
     <string name="pref_jpeg_quality_title">JPG quality</string>
-    <string name="pref_shutter_sound_title">Shutter sound</string>
-    <string name="pref_shutter_sound_summary">Play a camera click when taking a photo</string>
+    <string name="pref_shutter_sound_title">Camera sounds</string>
+    <string name="pref_shutter_sound_summary">Play a click when taking a photo and a tone when recording starts and stops</string>
     <string name="pref_shutter_sound_required">Always on: required in your region</string>
     <string name="pref_category_display">Screen</string>
     <string name="pref_keep_screen_on_title">Keep screen on</string>

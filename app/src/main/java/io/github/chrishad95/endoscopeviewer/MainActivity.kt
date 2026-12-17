@@ -9,7 +9,9 @@ import android.media.MediaActionSound
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
@@ -18,6 +20,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -43,6 +46,7 @@ import io.github.chrishad95.endoscopeviewer.settings.AppSettings
 import io.github.chrishad95.endoscopeviewer.settings.SettingsActivity
 import io.github.chrishad95.endoscopeviewer.ui.ImageOrientation
 import io.github.chrishad95.endoscopeviewer.ui.PreviewView
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -58,8 +62,10 @@ import kotlinx.coroutines.launch
  *    resizes the preview instead of closing and reopening the camera.
  *  - Unplug returns to the waiting screen; plugging back in reconnects without a restart.
  *
- * Photos: the shutter button or either volume key saves a JPG (see [CaptureViewModel]); the
- * thumbnail opens the last photo in the gallery.
+ * Photos: the shutter button or either volume key saves a JPG (see [CaptureViewModel]).
+ * Video (Milestone 5): the record button starts and stops an MP4 recording; leaving the screen,
+ * unplugging the camera or opening Settings stops and saves it. The thumbnail opens the last
+ * photo or video in the gallery.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -77,9 +83,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var orientationBar: View
     private lateinit var settingsButton: View
     private lateinit var thumbnail: ImageView
+    private lateinit var recordButton: ImageButton
+    private lateinit var recordingIndicator: TextView
     private lateinit var flash: View
 
-    /** The system camera click; loaded once so it plays without delay. */
+    /** The system camera sounds; loaded once so they play without delay. */
     private val shutterSound = MediaActionSound()
 
     /** Rotation / mirror / flip, from Settings or the quick buttons. Applied to preview and photos. */
@@ -105,9 +113,13 @@ class MainActivity : AppCompatActivity() {
         if (granted) startCamera() else render(camera.state.value)
     }
 
-    /** Android 8–9 only (see PhotoStore). */
+    /** What to do once storage permission is granted (Android 8–9 only, see MediaFiles). */
+    private var afterStoragePermission: (() -> Unit)? = null
+
     private val storagePermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) takePhoto() else Toast.makeText(this, R.string.storage_permission_needed, Toast.LENGTH_LONG).show()
+        val action = afterStoragePermission
+        afterStoragePermission = null
+        if (granted) action?.invoke() else Toast.makeText(this, R.string.storage_permission_needed, Toast.LENGTH_LONG).show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,6 +129,8 @@ class MainActivity : AppCompatActivity() {
 
         camera = UvcCameraManager(this)
         shutterSound.load(MediaActionSound.SHUTTER_CLICK)
+        shutterSound.load(MediaActionSound.START_VIDEO_RECORDING)
+        shutterSound.load(MediaActionSound.STOP_VIDEO_RECORDING)
 
         preview = findViewById(R.id.preview)
         statusPanel = findViewById(R.id.statusPanel)
@@ -129,6 +143,8 @@ class MainActivity : AppCompatActivity() {
         orientationBar = findViewById(R.id.orientationBar)
         settingsButton = findViewById(R.id.settingsButton)
         thumbnail = findViewById(R.id.thumbnail)
+        recordButton = findViewById(R.id.recordButton)
+        recordingIndicator = findViewById(R.id.recordingIndicator)
         flash = findViewById(R.id.flash)
 
         // The preview runs edge to edge; keep the buttons and the status text clear of the
@@ -145,6 +161,7 @@ class MainActivity : AppCompatActivity() {
                 topMargin = margin + bars.top
                 leftMargin = margin + bars.left
             }
+            recordingIndicator.updateLayoutParams<FrameLayout.LayoutParams> { topMargin = margin + bars.top }
             statusPanel.updatePadding(top = bars.top, bottom = bars.bottom)
             captureBar.updatePadding(
                 left = barPadding + bars.left,
@@ -177,20 +194,25 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.shutterButton).setOnClickListener { takePhoto() }
         findViewById<View>(R.id.rotateButton).setOnClickListener { changeOrientation(orientation.rotatedClockwise()) }
         findViewById<View>(R.id.mirrorButton).setOnClickListener { changeOrientation(orientation.copy(mirror = !orientation.mirror)) }
-        thumbnail.setOnClickListener { openLastPhoto() }
+        thumbnail.setOnClickListener { openLastMedia() }
+        recordButton.setOnClickListener { toggleRecording() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { camera.state.collect(::render) }
                 launch {
-                    captureModel.lastPhoto.collect { photo ->
-                        thumbnail.visibility = if (photo == null) View.GONE else View.VISIBLE
-                        if (photo?.thumbnail != null) thumbnail.setImageBitmap(photo.thumbnail) else thumbnail.setImageDrawable(null)
+                    captureModel.lastMedia.collect { media ->
+                        thumbnail.visibility = if (media == null) View.GONE else View.VISIBLE
+                        if (media?.thumbnail != null) thumbnail.setImageBitmap(media.thumbnail) else thumbnail.setImageDrawable(null)
+                        thumbnail.contentDescription = getString(
+                            if (media?.mimeType?.startsWith("video/") == true) R.string.action_open_last_video else R.string.action_open_last_photo,
+                        )
                     }
                 }
+                launch { captureModel.recording.collect(::renderRecording) }
                 launch {
                     captureModel.errors.collect { message ->
-                        Toast.makeText(this@MainActivity, getString(R.string.photo_save_failed, message), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -203,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         orientation = AppSettings.orientation(this)
         preview.setOrientation(orientation)
         autoHide = AppSettings.autoHideControls(this)
-        captureModel.checkLastPhotoStillExists()
+        captureModel.checkLastMediaStillExists()
 
         if (hasCameraPermission()) {
             cameraPermissionDenied = false
@@ -217,6 +239,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        // Save any recording before the camera goes away.
+        captureModel.stopRecording()
         camera.stop()
     }
 
@@ -249,7 +273,10 @@ class MainActivity : AppCompatActivity() {
     private fun setControlsShown(shown: Boolean) {
         controlsShown = shown
         preview.removeCallbacks(hideControlsRunnable)
-        for (v in listOf(captureBar, orientationBar, settingsButton)) {
+        // Rotation is fixed while recording (the video size is set when it starts).
+        val recording = captureModel.recording.value != null
+        orientationBar.visibility = if (recording) View.GONE else orientationBar.visibility
+        for (v in listOfNotNull(captureBar, orientationBar.takeUnless { recording }, settingsButton)) {
             v.animate().cancel()
             if (shown) {
                 v.visibility = View.VISIBLE
@@ -271,14 +298,19 @@ class MainActivity : AppCompatActivity() {
 
     private val canTakePhoto get() = camera.state.value is CameraState.Previewing && statusPanel.visibility != View.VISIBLE
 
+    /** On Android 8–9, asks for storage permission first and runs [action] once granted. */
+    private fun needsStoragePermission(action: () -> Unit): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        ) return false
+        afterStoragePermission = action
+        storagePermissionRequest.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        return true
+    }
+
     private fun takePhoto() {
         if (!canTakePhoto) return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-        ) {
-            storagePermissionRequest.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            return
-        }
+        if (needsStoragePermission(::takePhoto)) return
         val started = captureModel.capture(
             camera,
             orientation,
@@ -299,15 +331,51 @@ class MainActivity : AppCompatActivity() {
         flash.animate().alpha(0f).setDuration(250).withEndAction { flash.visibility = View.GONE }.start()
     }
 
-    private fun openLastPhoto() {
-        val photo = captureModel.lastPhoto.value ?: return
+    private fun openLastMedia() {
+        val media = captureModel.lastMedia.value ?: return
         val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(photo.uri, "image/jpeg")
+            .setDataAndType(media.uri, media.mimeType)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             startActivity(view)
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_gallery_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ------------------------------------------------------------------ video
+
+    private fun toggleRecording() {
+        if (captureModel.recording.value != null) {
+            captureModel.stopRecording()
+            if (AppSettings.shutterSoundEnabled(this)) shutterSound.play(MediaActionSound.STOP_VIDEO_RECORDING)
+            return
+        }
+        val state = camera.state.value as? CameraState.Previewing ?: return
+        if (needsStoragePermission(::toggleRecording)) return
+        if (AppSettings.shutterSoundEnabled(this)) shutterSound.play(MediaActionSound.START_VIDEO_RECORDING)
+        captureModel.startRecording(camera, state.format, orientation)
+    }
+
+    /** Record button look, the red time indicator, and hiding the rotate/mirror buttons. */
+    private fun renderRecording(recording: CaptureViewModel.Recording?) {
+        recordButton.isActivated = recording != null
+        recordButton.contentDescription = getString(if (recording != null) R.string.action_record_stop else R.string.action_record_start)
+        recordingIndicator.visibility = if (recording != null) View.VISIBLE else View.GONE
+        if (recording != null) {
+            orientationBar.visibility = View.GONE
+            lifecycleScope.launch {
+                // Update the elapsed time until this recording ends.
+                while (captureModel.recording.value === recording) {
+                    val seconds = (SystemClock.elapsedRealtime() - recording.startedAt) / 1000
+                    recordingIndicator.text = DateUtils.formatElapsedTime(seconds)
+                    delay(250)
+                }
+            }
+        } else if (camera.state.value is CameraState.Previewing && controlsShown) {
+            orientationBar.animate().cancel()
+            orientationBar.alpha = 1f
+            orientationBar.visibility = View.VISIBLE
         }
     }
 
@@ -345,6 +413,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (!previewing) {
+            // The camera is gone (unplugged, failed, or stopped): save any recording.
+            captureModel.stopRecording()
             // Waiting / error screens: no photo buttons, Settings always reachable.
             wasPreviewing = false
             preview.removeCallbacks(hideControlsRunnable)
