@@ -1,12 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Keys must match settings/AppSettings.kt. Changes apply when you return to the preview. -->
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <PreferenceCategory app:title="@string/pref_category_picture">
+        <!-- Entries are filled in from the formats the camera reported (see SettingsActivity). -->
+        <ListPreference
+            app:defaultValue="auto"
+            app:key="resolution"
+            app:title="@string/pref_resolution_title" />
+        <ListPreference
+            app:defaultValue="0"
+            app:entries="@array/rotation_entries"
+            app:entryValues="@array/rotation_values"
+            app:key="rotation"
+            app:title="@string/pref_rotation_title"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:key="mirror"
+            app:summary="@string/pref_mirror_summary"
+            app:title="@string/pref_mirror_title" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:key="flip"
+            app:summary="@string/pref_flip_summary"
+            app:title="@string/pref_flip_title" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/pref_category_photos">
+        <ListPreference
+            app:defaultValue="95"
+            app:entries="@array/jpeg_quality_entries"
+            app:entryValues="@array/jpeg_quality_values"
+            app:key="jpeg_quality"
+            app:title="@string/pref_jpeg_quality_title"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             app:defaultValue="true"
             app:key="shutter_sound"
             app:summary="@string/pref_shutter_sound_summary"
             app:title="@string/pref_shutter_sound_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/pref_category_display">
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:key="keep_screen_on"
+            app:summary="@string/pref_keep_screen_on_summary"
+            app:title="@string/pref_keep_screen_on_title" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:key="auto_hide_controls"
+            app:summary="@string/pref_auto_hide_summary"
+            app:title="@string/pref_auto_hide_title" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/pref_category_light">

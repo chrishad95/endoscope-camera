@@ -4,24 +4,27 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.SurfaceTexture
 import android.media.MediaActionSound
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent
-import android.view.SurfaceHolder
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.ImageButton
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -38,15 +41,19 @@ import io.github.chrishad95.endoscopeviewer.capture.CaptureViewModel
 import io.github.chrishad95.endoscopeviewer.debug.DebugActivity
 import io.github.chrishad95.endoscopeviewer.settings.AppSettings
 import io.github.chrishad95.endoscopeviewer.settings.SettingsActivity
-import io.github.chrishad95.endoscopeviewer.ui.AspectRatioSurfaceView
+import io.github.chrishad95.endoscopeviewer.ui.ImageOrientation
+import io.github.chrishad95.endoscopeviewer.ui.PreviewView
 import kotlinx.coroutines.launch
 
 /**
- * The live preview screen: live picture (Milestone 1) and photo capture (Milestone 2).
+ * The live preview screen: live picture (Milestone 1), photo capture (Milestone 2) and the
+ * settings and on-screen controls of Milestone 4.
  *
  * Lifecycle, per the spec:
- *  - onStart: start watching for the camera; it opens as soon as it is attached and permitted.
- *  - onStop (background, screen off, another screen on top): release the camera.
+ *  - onStart: read the settings, then start watching for the camera; it opens as soon as it is
+ *    attached and permitted.
+ *  - onStop (background, screen off, Settings on top): release the camera. Returning from
+ *    Settings therefore reopens the camera with the new resolution.
  *  - Rotation is handled as a configuration change (see the manifest), so turning the phone only
  *    resizes the preview instead of closing and reopening the camera.
  *  - Unplug returns to the waiting screen; plugging back in reconnects without a restart.
@@ -59,7 +66,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var camera: CameraManager
     private val captureModel: CaptureViewModel by viewModels()
 
-    private lateinit var preview: AspectRatioSurfaceView
+    private lateinit var preview: PreviewView
     private lateinit var statusPanel: View
     private lateinit var statusProgress: ProgressBar
     private lateinit var statusTitle: TextView
@@ -67,11 +74,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusAction: Button
     private lateinit var statusSecondary: Button
     private lateinit var captureBar: View
+    private lateinit var orientationBar: View
+    private lateinit var settingsButton: View
     private lateinit var thumbnail: ImageView
     private lateinit var flash: View
 
     /** The system camera click; loaded once so it plays without delay. */
     private val shutterSound = MediaActionSound()
+
+    /** Rotation / mirror / flip, from Settings or the quick buttons. Applied to preview and photos. */
+    private var orientation = ImageOrientation()
+
+    /** Surface wrapping the TextureView's SurfaceTexture, handed to the camera. */
+    private var previewSurface: Surface? = null
 
     /** Volume key presses we used as a shutter, so their key-up doesn't reach the system either. */
     private var consumedKeyDown = false
@@ -79,9 +94,15 @@ class MainActivity : AppCompatActivity() {
     /** Android only lets apps open USB video devices while they hold the CAMERA permission. */
     private var cameraPermissionDenied = false
 
+    // Auto-hide of the on-screen controls (Milestone 4).
+    private var autoHide = true
+    private var controlsShown = true
+    private var wasPreviewing = false
+    private val hideControlsRunnable = Runnable { setControlsShown(false) }
+
     private val cameraPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         cameraPermissionDenied = !granted
-        if (granted) camera.start() else render(camera.state.value)
+        if (granted) startCamera() else render(camera.state.value)
     }
 
     /** Android 8–9 only (see PhotoStore). */
@@ -105,19 +126,24 @@ class MainActivity : AppCompatActivity() {
         statusAction = findViewById(R.id.statusAction)
         statusSecondary = findViewById(R.id.statusSecondary)
         captureBar = findViewById(R.id.captureBar)
+        orientationBar = findViewById(R.id.orientationBar)
+        settingsButton = findViewById(R.id.settingsButton)
         thumbnail = findViewById(R.id.thumbnail)
         flash = findViewById(R.id.flash)
-        val settingsButton = findViewById<ImageButton>(R.id.settingsButton)
 
-        // The preview runs edge to edge; keep the gear button and the status text clear of
-        // the status bar, navigation bar and camera cutout.
+        // The preview runs edge to edge; keep the buttons and the status text clear of the
+        // status bar, navigation bar and camera cutout.
         val margin = resources.getDimensionPixelSize(R.dimen.overlay_margin)
         val barPadding = captureBar.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            settingsButton.updateLayoutParams<android.widget.FrameLayout.LayoutParams> {
+            settingsButton.updateLayoutParams<FrameLayout.LayoutParams> {
                 topMargin = margin + bars.top
                 rightMargin = margin + bars.right
+            }
+            orientationBar.updateLayoutParams<FrameLayout.LayoutParams> {
+                topMargin = margin + bars.top
+                leftMargin = margin + bars.left
             }
             statusPanel.updatePadding(top = bars.top, bottom = bars.bottom)
             captureBar.updatePadding(
@@ -128,14 +154,29 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        preview.holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) = camera.setPreviewSurface(holder.surface)
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-            override fun surfaceDestroyed(holder: SurfaceHolder) = camera.setPreviewSurface(null)
-        })
+        preview.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+                val s = Surface(texture)
+                previewSurface = s
+                camera.setPreviewSurface(s)
+            }
 
+            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                camera.setPreviewSurface(null)
+                previewSurface?.release()
+                previewSurface = null
+                return true // the view releases the SurfaceTexture
+            }
+
+            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
+            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+        }
+
+        preview.setOnClickListener { if (camera.state.value is CameraState.Previewing) setControlsShown(!controlsShown) }
         settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         findViewById<View>(R.id.shutterButton).setOnClickListener { takePhoto() }
+        findViewById<View>(R.id.rotateButton).setOnClickListener { changeOrientation(orientation.rotatedClockwise()) }
+        findViewById<View>(R.id.mirrorButton).setOnClickListener { changeOrientation(orientation.copy(mirror = !orientation.mirror)) }
         thumbnail.setOnClickListener { openLastPhoto() }
 
         lifecycleScope.launch {
@@ -158,10 +199,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Settings may have changed while we were in the background.
+        orientation = AppSettings.orientation(this)
+        preview.setOrientation(orientation)
+        autoHide = AppSettings.autoHideControls(this)
         captureModel.checkLastPhotoStillExists()
+
         if (hasCameraPermission()) {
             cameraPermissionDenied = false
-            camera.start()
+            startCamera()
         } else if (!cameraPermissionDenied) {
             cameraPermissionRequest.launch(Manifest.permission.CAMERA)
         } else {
@@ -176,11 +222,50 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        preview.removeCallbacks(hideControlsRunnable)
         shutterSound.release()
     }
 
+    private fun startCamera() = camera.start(AppSettings.preferredFormat(this))
+
     private fun hasCameraPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun changeOrientation(value: ImageOrientation) {
+        orientation = value
+        AppSettings.saveOrientation(this, value)
+        preview.setOrientation(value)
+    }
+
+    // ------------------------------------------------------------------ on-screen controls
+
+    /** Any touch while the controls are up restarts the auto-hide countdown. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && controlsShown) scheduleHide()
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /** Fades the buttons in or out. Only used while previewing; other screens always show Settings. */
+    private fun setControlsShown(shown: Boolean) {
+        controlsShown = shown
+        preview.removeCallbacks(hideControlsRunnable)
+        for (v in listOf(captureBar, orientationBar, settingsButton)) {
+            v.animate().cancel()
+            if (shown) {
+                v.visibility = View.VISIBLE
+                v.animate().alpha(1f).setDuration(FADE_MS).start()
+            } else {
+                // INVISIBLE (not just transparent) so hidden buttons can't be tapped by accident.
+                v.animate().alpha(0f).setDuration(FADE_MS).withEndAction { v.visibility = View.INVISIBLE }.start()
+            }
+        }
+        if (shown) scheduleHide()
+    }
+
+    private fun scheduleHide() {
+        preview.removeCallbacks(hideControlsRunnable)
+        if (autoHide && camera.state.value is CameraState.Previewing) preview.postDelayed(hideControlsRunnable, AUTO_HIDE_MS)
+    }
 
     // ------------------------------------------------------------------ photos
 
@@ -194,7 +279,13 @@ class MainActivity : AppCompatActivity() {
             storagePermissionRequest.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             return
         }
-        if (captureModel.capture(camera, resources.getDimensionPixelSize(R.dimen.thumbnail_size))) {
+        val started = captureModel.capture(
+            camera,
+            orientation,
+            AppSettings.jpegQuality(this),
+            resources.getDimensionPixelSize(R.dimen.thumbnail_size),
+        )
+        if (started) {
             if (AppSettings.shutterSoundEnabled(this)) shutterSound.play(MediaActionSound.SHUTTER_CLICK)
             showFlash()
         }
@@ -244,14 +335,27 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ rendering
 
     private fun render(state: CameraState) {
-        // Only keep the screen awake while there is a picture to look at.
-        if (state is CameraState.Previewing) {
+        val previewing = state is CameraState.Previewing && !(cameraPermissionDenied && !hasCameraPermission())
+
+        // Keep the screen awake while there is a picture to look at, if the setting allows.
+        if (previewing && AppSettings.keepScreenOn(this)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
-        captureBar.visibility = View.GONE
+        if (!previewing) {
+            // Waiting / error screens: no photo buttons, Settings always reachable.
+            wasPreviewing = false
+            preview.removeCallbacks(hideControlsRunnable)
+            controlsShown = true
+            captureBar.visibility = View.GONE
+            orientationBar.visibility = View.GONE
+            settingsButton.animate().cancel()
+            settingsButton.alpha = 1f
+            settingsButton.visibility = View.VISIBLE
+        }
+
         if (cameraPermissionDenied && !hasCameraPermission()) {
             renderCameraPermissionNeeded()
             return
@@ -259,9 +363,13 @@ class MainActivity : AppCompatActivity() {
 
         when (state) {
             is CameraState.Previewing -> {
-                preview.setAspectRatio(state.width, state.height)
+                preview.setContentSize(state.format.width, state.format.height)
+                AppSettings.saveKnownFormats(this, state.supported)
                 statusPanel.visibility = View.GONE
-                captureBar.visibility = View.VISIBLE
+                if (!wasPreviewing) {
+                    wasPreviewing = true
+                    setControlsShown(true) // show the buttons when the picture first appears
+                }
             }
             CameraState.NoCamera -> showStatus(
                 title = getString(R.string.status_no_camera_title),
@@ -328,5 +436,10 @@ class MainActivity : AppCompatActivity() {
             button.text = spec.first
             button.setOnClickListener { spec.second() }
         }
+    }
+
+    private companion object {
+        const val AUTO_HIDE_MS = 4000L
+        const val FADE_MS = 200L
     }
 }

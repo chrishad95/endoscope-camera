@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.chrishad95.endoscopeviewer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-m2"
+        versionCode = 3
+        versionName = "0.3.0-m4"
     }
 
     buildTypes {

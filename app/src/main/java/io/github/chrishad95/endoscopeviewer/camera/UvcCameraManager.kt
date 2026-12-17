@@ -44,20 +44,23 @@ class UvcCameraManager(context: Context) : CameraManager {
     private var cameraOpen = false
     private var surface: Surface? = null
     private var surfaceAdded = false
+    private var preferred: VideoFormat? = null
 
     init {
         // The library otherwise finds the Application object by reflection.
         UVCUtils.init(appContext)
     }
 
-    override fun start() {
+    override fun start(preferred: VideoFormat?) {
         if (helper != null) return
+        this.preferred = preferred
         AppLog.d("Camera: start watching for USB cameras")
         _state.value = CameraState.NoCamera
         val h = CameraHelper()
         h.setStateCallback(Callback(h))
-        // FR-4: JPG quality about 95. The config is handed to the camera when it opens.
-        h.imageCaptureConfig = h.imageCaptureConfig.setJpegCompressionQuality(JPEG_QUALITY)
+        // Capture at maximum quality: the app rotates/mirrors the photo and encodes it again at
+        // the quality chosen in Settings. The config is handed to the camera when it opens.
+        h.imageCaptureConfig = h.imageCaptureConfig.setJpegCompressionQuality(100)
         helper = h
     }
 
@@ -74,8 +77,9 @@ class UvcCameraManager(context: Context) : CameraManager {
     }
 
     override fun retry() {
+        val p = preferred
         stop()
-        start()
+        start(p)
     }
 
     override fun retryPermission() {
@@ -165,22 +169,29 @@ class UvcCameraManager(context: Context) : CameraManager {
             if (!current) return
             val h = owner
             val sizes = h.supportedSizeList.orEmpty()
-            AppLog.d("Camera: open. Supported sizes: " + sizes.joinToString { "${typeName(it.type)} ${it.width}x${it.height}@${it.fps}" })
+            // Each Size is one resolution; its fpsList holds the frame rates the camera offers for it.
+            // Only MJPEG and uncompressed (YUY2) streams are offered; other types are skipped.
+            val supported = sizes
+                .filter { it.type == UVCCamera.UVC_VS_FRAME_MJPEG || it.type == UVCCamera.UVC_VS_FRAME_UNCOMPRESSED }
+                .flatMap { s -> (s.fpsList.orEmpty() + s.fps).filter { it > 0 }.distinct().map { fps -> s.toFormat(fps) } }
+                .distinct()
+                .sortedWith(VideoFormat.BEST_FIRST)
+            AppLog.d("Camera: open. Supported: " + supported.joinToString { it.key })
 
-            // FR-2: highest resolution by default (settings to choose another come in Milestone 4).
-            val best = chooseDefaultSize(sizes)
-            if (best != null) h.previewSize = best
+            // FR-2: the format chosen in Settings if this camera has it, else the highest resolution.
+            val wanted = preferred?.takeIf { it in supported } ?: chooseDefault(supported)
+            if (wanted != null) {
+                val size = sizes.first { it.width == wanted.width && it.height == wanted.height && it.type == typeOf(wanted) }.clone()
+                size.fps = wanted.fps
+                h.previewSize = size
+            }
             h.startPreview()
             cameraOpen = true
             attachSurfaceIfReady()
 
-            val size = best ?: h.previewSize
-            if (size != null) {
-                AppLog.d("Camera: previewing ${typeName(size.type)} ${size.width}x${size.height}@${size.fps}")
-                _state.value = CameraState.Previewing(size.width, size.height, size.fps)
-            } else {
-                _state.value = CameraState.Previewing(UVCCamera.DEFAULT_PREVIEW_WIDTH, UVCCamera.DEFAULT_PREVIEW_HEIGHT, UVCCamera.DEFAULT_PREVIEW_FPS)
-            }
+            val actual = wanted ?: VideoFormat(UVCCamera.DEFAULT_PREVIEW_WIDTH, UVCCamera.DEFAULT_PREVIEW_HEIGHT, UVCCamera.DEFAULT_PREVIEW_FPS, true)
+            AppLog.d("Camera: previewing ${actual.key}")
+            _state.value = CameraState.Previewing(actual, supported)
         }
 
         override fun onCameraClose(d: UsbDevice) {
@@ -229,24 +240,14 @@ class UvcCameraManager(context: Context) : CameraManager {
     }
 
     /** Largest MJPEG size (MJPEG is what reaches 30 fps over USB 2.0), then the highest frame rate. */
-    private fun chooseDefaultSize(sizes: List<Size>): Size? {
-        val mjpeg = sizes.filter { it.type == UVCCamera.UVC_VS_FRAME_MJPEG }
-        val candidates = mjpeg.ifEmpty { sizes }
-        return candidates.maxWithOrNull(compareBy<Size>({ it.width * it.height }, { it.fps }))
-    }
+    private fun chooseDefault(formats: List<VideoFormat>): VideoFormat? =
+        formats.filter { it.mjpeg }.ifEmpty { formats }.minWithOrNull(VideoFormat.BEST_FIRST)
 
-    private fun typeName(type: Int) = when (type) {
-        UVCCamera.UVC_VS_FRAME_MJPEG -> "MJPEG"
-        UVCCamera.UVC_VS_FRAME_UNCOMPRESSED -> "YUV"
-        else -> "type$type"
-    }
+    private fun Size.toFormat(fps: Int) = VideoFormat(width, height, fps, type == UVCCamera.UVC_VS_FRAME_MJPEG)
+    private fun typeOf(f: VideoFormat) = if (f.mjpeg) UVCCamera.UVC_VS_FRAME_MJPEG else UVCCamera.UVC_VS_FRAME_UNCOMPRESSED
 
     private fun describe(d: UsbDevice): String {
         val name = runCatching { d.productName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "USB camera"
         return "$name (${Hex.word(d.vendorId).removePrefix("0x")}:${Hex.word(d.productId).removePrefix("0x")})"
-    }
-
-    private companion object {
-        const val JPEG_QUALITY = 95
     }
 }
