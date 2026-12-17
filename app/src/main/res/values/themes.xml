@@ -1,0 +1,4 @@
+<resources>
+    <!-- DayNight follows the system light/dark setting. -->
+    <style name="Theme.EndoscopeViewer" parent="Theme.Material3.DayNight.NoActionBar" />
+</resources>

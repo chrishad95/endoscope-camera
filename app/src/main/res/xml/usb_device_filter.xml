@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match any USB Video Class device. Class 14 (0x0E) is "Video". Android checks this against
+         the device class AND every interface class, so it also matches the usual UVC cameras that
+         report device class 0xEF (Miscellaneous) and put class 14 on their interfaces. -->
+    <usb-device class="14" />
+
+    <!-- After Milestone 0 tells us the endoscope's IDs, we can optionally pin it here as well.
+         Values are DECIMAL, e.g. vendor 0x1234 = 4660:
+    <usb-device vendor-id="4660" product-id="22136" />
+    -->
+</resources>

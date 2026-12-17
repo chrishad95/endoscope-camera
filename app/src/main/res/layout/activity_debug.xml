@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/debug_title"
+            android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+        <ProgressBar
+            android:id="@+id/busy"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:visibility="invisible" />
+
+        <LinearLayout style="@style/ButtonRow">
+            <Button android:id="@+id/connectButton" style="@style/RowButton" android:text="@string/btn_connect" />
+            <Button android:id="@+id/disconnectButton" style="@style/RowButton" android:text="@string/btn_disconnect" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/ButtonRow">
+            <Button android:id="@+id/probeButton" style="@style/RowButton" android:text="@string/btn_probe" />
+            <Button android:id="@+id/scanXuButton" style="@style/RowButton" android:text="@string/btn_scan_xu" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/ButtonRow">
+            <Button android:id="@+id/streamButton" style="@style/RowButton" android:text="@string/btn_stream_start" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/ButtonRow">
+            <Button android:id="@+id/shareButton" style="@style/RowButton" android:text="@string/btn_share" />
+            <Button android:id="@+id/copyButton" style="@style/RowButton" android:text="@string/btn_copy" />
+        </LinearLayout>
+
+        <!-- Controls -->
+        <TextView style="@style/SectionTitle" android:text="@string/section_controls" />
+        <TextView
+            android:id="@+id/controlsEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/controls_empty" />
+        <LinearLayout
+            android:id="@+id/controlsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <!-- Raw control transfer -->
+        <TextView style="@style/SectionTitle" android:text="@string/section_raw" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/raw_help"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <LinearLayout style="@style/ButtonRow">
+            <EditText android:id="@+id/rawType" style="@style/HexField" android:hint="@string/hint_request_type" android:text="C0" />
+            <EditText android:id="@+id/rawRequest" style="@style/HexField" android:hint="@string/hint_request" />
+        </LinearLayout>
+        <LinearLayout style="@style/ButtonRow">
+            <EditText android:id="@+id/rawValue" style="@style/HexField" android:hint="@string/hint_value" android:text="0000" />
+            <EditText android:id="@+id/rawIndex" style="@style/HexField" android:hint="@string/hint_index" android:text="0000" />
+        </LinearLayout>
+        <EditText
+            android:id="@+id/rawData"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:hint="@string/hint_data"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+        <Button
+            android:id="@+id/rawSendButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_send" />
+
+        <!-- Log -->
+        <LinearLayout style="@style/ButtonRow">
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/section_log" />
+            <Button
+                android:id="@+id/clearLogButton"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_clear_log" />
+        </LinearLayout>
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/logText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textIsSelectable="true"
+                android:textSize="11sp" />
+        </HorizontalScrollView>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">Endoscope Viewer</string>
+
+    <!-- Preview screen -->
+    <string name="status_no_camera_title">Connect your endoscope</string>
+    <string name="status_no_camera_message">Plug the endoscope into the phone\'s USB-C port.\n\nNothing happens? Make sure your phone supports USB OTG and try another cable or adapter (some only charge). The light is turned on with the switch and dial on the endoscope cable.</string>
+    <string name="status_connecting_title">Connecting…</string>
+    <string name="status_connecting_message">%1$s\n\nIf Android asks, allow access to the camera.</string>
+    <string name="status_usb_denied_title">USB access needed</string>
+    <string name="status_usb_denied_message">The app needs access to %1$s to show its picture.</string>
+    <string name="status_failed_title">Couldn\'t open the camera</string>
+    <string name="status_failed_message">%1$s\n%2$s\n\nTry Retry, or unplug the endoscope and plug it back in.</string>
+    <string name="status_camera_permission_title">Camera permission needed</string>
+    <string name="status_camera_permission_message">Android only lets apps open USB cameras if they have the Camera permission. The app uses it only to show the endoscope\'s picture.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_grant">Allow</string>
+    <string name="action_open_app_settings">Open app settings</string>
+    <string name="action_debug_tools">USB debug tools</string>
+
+    <!-- Photos -->
+    <string name="action_take_photo">Take photo</string>
+    <string name="action_open_last_photo">Open last photo</string>
+    <string name="photo_save_failed">Couldn\'t save the photo: %1$s</string>
+    <string name="no_gallery_app">No app found to open the photo.</string>
+    <string name="storage_permission_needed">Allow storage access to save photos on this version of Android.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="navigate_up">Back</string>
+    <string name="pref_category_photos">Photos</string>
+    <string name="pref_shutter_sound_title">Shutter sound</string>
+    <string name="pref_shutter_sound_summary">Play a camera click when taking a photo</string>
+    <string name="pref_shutter_sound_required">Always on: required in your region</string>
+    <string name="pref_category_light">Light</string>
+    <string name="pref_led_title">Endoscope light</string>
+    <string name="pref_led_summary">Use the switch and dial on the endoscope cable. This camera\'s light can\'t be controlled from the app.</string>
+    <string name="pref_category_developer">Developer</string>
+    <string name="pref_usb_debug_title">USB debug tools</string>
+    <string name="pref_usb_debug_summary">Camera descriptors, UVC controls, raw USB transfers and a shareable report</string>
+
+    <!-- USB debug tools -->
+    <string name="debug_title">USB debug tools</string>
+    <string name="btn_connect">Connect</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="btn_probe">Probe controls</string>
+    <string name="btn_scan_xu">Scan XU selectors</string>
+    <string name="btn_stream_start">Start stream test</string>
+    <string name="btn_stream_stop">Stop stream test</string>
+    <string name="btn_share">Share report</string>
+    <string name="btn_copy">Copy report</string>
+    <string name="btn_clear_log">Clear log</string>
+    <string name="btn_send">Send transfer</string>
+    <string name="section_controls">UVC controls</string>
+    <string name="section_raw">Raw control transfer</string>
+    <string name="section_log">Log</string>
+    <string name="hint_request_type">bmRequestType (hex)</string>
+    <string name="hint_request">bRequest (hex)</string>
+    <string name="hint_value">wValue (hex)</string>
+    <string name="hint_index">wIndex (hex)</string>
+    <string name="hint_data">OUT: data bytes, hex, space-separated. IN: length in bytes (decimal)</string>
+    <string name="raw_help">Bit 7 of bmRequestType sets the direction: 0x80 and above is IN (device to phone), otherwise OUT. Common values: 0x21/0xA1 = UVC class request to an interface, 0x40/0xC0 = vendor request to the device, 0x41/0xC1 = vendor request to an interface.</string>
+    <string name="controls_empty">Connect, then tap "Probe controls".</string>
+    <string name="camera_permission_rationale">Android only lets apps open USB cameras if they hold the Camera permission. The app only uses it to talk to the endoscope.</string>
+    <string name="report_copied">Report copied to clipboard</string>
+</resources>
