@@ -134,6 +134,18 @@ class UvcCameraManager(context: Context) : CameraManager {
         }
     }
 
+    override fun addRecordingSurface(surface: Surface) {
+        val h = helper
+        if (h == null || !cameraOpen) throw CaptureException("The camera isn't running.")
+        // The library draws each frame to every surface it was given. isRecordable=false
+        // because this surface is read by our own OpenGL code, not directly by an encoder.
+        h.addSurface(surface, false)
+    }
+
+    override fun removeRecordingSurface(surface: Surface) {
+        if (cameraOpen) helper?.removeSurface(surface)
+    }
+
     private fun attachSurfaceIfReady() {
         val h = helper ?: return
         val s = surface ?: return

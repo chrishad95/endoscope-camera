@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Record button: white ring with a red dot; while recording (activated) a red square (stop). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#33000000" />
+                    <stroke android:width="3dp" android:color="@android:color/white" />
+                </shape>
+            </item>
+            <item android:bottom="17dp" android:left="17dp" android:right="17dp" android:top="17dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="4dp" />
+                    <solid android:color="@color/record_red" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#33000000" />
+                    <stroke android:width="3dp" android:color="@android:color/white" />
+                </shape>
+            </item>
+            <item android:bottom="10dp" android:left="10dp" android:right="10dp" android:top="10dp">
+                <shape android:shape="oval">
+                    <solid android:color="@color/record_red" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

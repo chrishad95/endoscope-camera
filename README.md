@@ -59,7 +59,7 @@ cd <your-repo-folder>
 - [x] **Milestone 2:** JPG capture saved via MediaStore, with thumbnail
 - [ ] ~~**Milestone 3:** LED control~~ (not needed: the LED is controlled on the cable)
 - [x] **Milestone 4:** settings and polish
-- [ ] **Milestone 5:** MP4 video recording (stretch)
+- [x] **Milestone 5:** MP4 video recording (stretch)
 
 ## Troubleshooting
 
