@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Endoscope Viewer</string>
+    <string name="debug_title">USB / UVC discovery (Milestone 0)</string>
+    <string name="btn_connect">Connect</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="btn_probe">Probe controls</string>
+    <string name="btn_scan_xu">Scan XU selectors</string>
+    <string name="btn_stream_start">Start stream test</string>
+    <string name="btn_stream_stop">Stop stream test</string>
+    <string name="btn_share">Share report</string>
+    <string name="btn_copy">Copy report</string>
+    <string name="btn_clear_log">Clear log</string>
+    <string name="btn_send">Send transfer</string>
+    <string name="section_controls">UVC controls</string>
+    <string name="section_raw">Raw control transfer</string>
+    <string name="section_log">Log</string>
+    <string name="hint_request_type">bmRequestType (hex)</string>
+    <string name="hint_request">bRequest (hex)</string>
+    <string name="hint_value">wValue (hex)</string>
+    <string name="hint_index">wIndex (hex)</string>
+    <string name="hint_data">OUT: data bytes, hex, space-separated. IN: length in bytes (decimal)</string>
+    <string name="raw_help">Bit 7 of bmRequestType sets the direction: 0x80 and above is IN (device to phone), otherwise OUT. Common values: 0x21/0xA1 = UVC class request to an interface, 0x40/0xC0 = vendor request to the device, 0x41/0xC1 = vendor request to an interface.</string>
+    <string name="controls_empty">Connect, then tap "Probe controls".</string>
+    <string name="camera_permission_rationale">Android only lets apps open USB cameras if they hold the Camera permission. The app only uses it to talk to the endoscope.</string>
+    <string name="report_copied">Report copied to clipboard</string>
+</resources>
