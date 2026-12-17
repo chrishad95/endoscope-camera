@@ -9,13 +9,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 import io.github.chrishad95.endoscopeviewer.R
 import io.github.chrishad95.endoscopeviewer.debug.DebugActivity
 import com.google.android.material.appbar.MaterialToolbar
 
 /**
- * Settings. For now it holds the LED note (FR-3: say clearly that the LED is hardware-only) and
- * the USB debug tools; resolution, rotation and the other FR-6 settings arrive in Milestone 4.
+ * Settings. For now it holds the shutter sound switch, the LED note (FR-3: say clearly that the
+ * LED is hardware-only) and the USB debug tools; resolution, rotation and the other FR-6 settings arrive in Milestone 4.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -43,6 +44,13 @@ class SettingsActivity : AppCompatActivity() {
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
+            if (AppSettings.shutterSoundRequired()) {
+                findPreference<SwitchPreferenceCompat>(AppSettings.KEY_SHUTTER_SOUND)?.apply {
+                    isChecked = true
+                    isEnabled = false
+                    summary = getString(R.string.pref_shutter_sound_required)
+                }
+            }
             findPreference<Preference>("usb_debug")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), DebugActivity::class.java))
                 true

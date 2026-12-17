@@ -23,6 +23,12 @@
         <item name="android:maxLines">1</item>
     </style>
 
+    <!-- Rounded corners for the last-photo thumbnail. -->
+    <style name="ThumbnailShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
     <style name="SectionTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

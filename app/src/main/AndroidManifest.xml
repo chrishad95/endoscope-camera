@@ -15,12 +15,19 @@
         android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Android 8-9 only: before scoped storage (Android 10), saving into Pictures/EndoscopeViewer
+         through MediaStore needs this permission. It does not exist for the app on Android 10+. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"
+        tools:node="replace" />
+
     <!-- The UVCAndroid library's manifest asks for these. The spec allows only CAMERA (no
-         storage permission: MediaStore is used for saving; no audio), so strip them. -->
+         storage permission on current Android: MediaStore is used for saving; no audio), so
+         strip them. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- Deliberately NO internet permission. -->

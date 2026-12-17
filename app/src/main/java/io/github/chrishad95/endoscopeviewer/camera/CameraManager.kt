@@ -44,4 +44,13 @@ interface CameraManager {
 
     /** The surface to draw the preview on, or null when it is destroyed. */
     fun setPreviewSurface(surface: Surface?)
+
+    /**
+     * Grabs the current frame at the stream resolution and returns it as JPEG bytes.
+     * Only works while [state] is [CameraState.Previewing]; throws [CaptureException] otherwise
+     * or when the capture fails.
+     */
+    suspend fun capturePhoto(): ByteArray
 }
+
+class CaptureException(message: String, cause: Throwable? = null) : Exception(message, cause)

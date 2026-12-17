@@ -9,12 +9,17 @@ import io.github.chrishad95.endoscopeviewer.util.Hex
 import com.herohan.uvcapp.CameraException
 import com.herohan.uvcapp.CameraHelper
 import com.herohan.uvcapp.ICameraHelper
+import com.herohan.uvcapp.IImageCapture
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.utils.UVCUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * [CameraManager] built on the UVCAndroid library (com.herohan:UVCAndroid).
@@ -51,6 +56,8 @@ class UvcCameraManager(context: Context) : CameraManager {
         _state.value = CameraState.NoCamera
         val h = CameraHelper()
         h.setStateCallback(Callback(h))
+        // FR-4: JPG quality about 95. The config is handed to the camera when it opens.
+        h.imageCaptureConfig = h.imageCaptureConfig.setJpegCompressionQuality(JPEG_QUALITY)
         helper = h
     }
 
@@ -90,6 +97,37 @@ class UvcCameraManager(context: Context) : CameraManager {
         this.surface = surface
         surfaceAdded = false
         attachSurfaceIfReady()
+    }
+
+    /**
+     * The library reads the frame back from its OpenGL renderer (at the stream size, i.e. the
+     * resolution we chose in onCameraOpen), encodes it as JPEG on its own thread, and writes it
+     * to the OutputStream we give it. We keep the bytes in memory and let the caller save them,
+     * so the file name, folder and error handling stay in our code.
+     */
+    override suspend fun capturePhoto(): ByteArray {
+        val h = helper
+        if (h == null || !cameraOpen) throw CaptureException("The camera isn't running.")
+        return suspendCancellableCoroutine { cont ->
+            val out = ByteArrayOutputStream()
+            val options = IImageCapture.OutputFileOptions.Builder(out).build()
+            // The callbacks can arrive on the main thread or a library thread; resuming is thread-safe.
+            h.takePicture(options, object : IImageCapture.OnImageCaptureCallback {
+                override fun onImageSaved(results: IImageCapture.OutputFileResults) {
+                    val bytes = out.toByteArray()
+                    if (!cont.isActive) return
+                    if (bytes.isEmpty()) {
+                        cont.resumeWithException(CaptureException("The camera returned an empty picture."))
+                    } else {
+                        cont.resume(bytes)
+                    }
+                }
+
+                override fun onError(imageCaptureError: Int, message: String, cause: Throwable?) {
+                    if (cont.isActive) cont.resumeWithException(CaptureException("$message (code $imageCaptureError)", cause))
+                }
+            })
+        }
     }
 
     private fun attachSurfaceIfReady() {
@@ -206,5 +244,9 @@ class UvcCameraManager(context: Context) : CameraManager {
     private fun describe(d: UsbDevice): String {
         val name = runCatching { d.productName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "USB camera"
         return "$name (${Hex.word(d.vendorId).removePrefix("0x")}:${Hex.word(d.productId).removePrefix("0x")})"
+    }
+
+    private companion object {
+        const val JPEG_QUALITY = 95
     }
 }
